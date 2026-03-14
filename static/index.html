@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Gann Options Bot</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0a0f;--bg2:#111118;--bg3:#18181f;--bg4:#1e1e28;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.14);
+  --text:#e8e6ff;--text2:#8884aa;--text3:#4a4860;
+  --gold:#c8a44a;--goldbg:rgba(200,164,74,0.1);
+  --green:#3ddc84;--greenbg:rgba(61,220,132,0.1);
+  --red:#ff5c5c;--redbg:rgba(255,92,92,0.1);
+  --blue:#5b8dee;--bluebg:rgba(91,141,238,0.1);
+  --purple:#a78bfa;--purplebg:rgba(167,139,250,0.1);
+  --radius:8px;--radius-lg:14px;--radius-xl:20px;
+  --mono:'Space Mono',monospace;--sans:'DM Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.6;min-height:100vh;}
+::-webkit-scrollbar{width:4px;} ::-webkit-scrollbar-track{background:var(--bg2);} ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* Layout */
+.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh;}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:20px 0;display:flex;flex-direction:column;}
+.main{overflow-y:auto;padding:24px;}
+
+/* Sidebar */
+.logo{padding:0 20px 20px;border-bottom:1px solid var(--border);}
+.logo-txt{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--gold);letter-spacing:1px;}
+.logo-sub{font-size:10px;color:var(--text3);margin-top:2px;letter-spacing:.5px;}
+.sidebar-section{padding:16px 20px 8px;font-size:9px;font-weight:700;color:var(--text3);letter-spacing:2px;text-transform:uppercase;}
+.tkr{display:flex;align-items:center;gap:8px;padding:9px 20px;cursor:pointer;font-size:13px;color:var(--text2);transition:all .15s;border-left:2px solid transparent;}
+.tkr:hover{background:var(--bg3);color:var(--text);}
+.tkr.active{background:var(--bg3);color:var(--gold);border-left-color:var(--gold);}
+.tkr-dot{width:6px;height:6px;border-radius:50%;background:var(--text3);}
+.tkr.active .tkr-dot{background:var(--gold);}
+.sidebar-bottom{margin-top:auto;padding:16px 20px;border-top:1px solid var(--border);}
+.status-pill{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--text3);}
+.live-dot.on{background:var(--green);box-shadow:0 0 6px var(--green);}
+.live-dot.err{background:var(--red);}
+.login-btn{display:block;margin-top:10px;padding:8px 14px;background:var(--goldbg);border:1px solid var(--gold);border-radius:var(--radius);color:var(--gold);font-size:12px;text-align:center;cursor:pointer;text-decoration:none;}
+.login-btn:hover{background:rgba(200,164,74,.2);}
+.refresh-btn{display:block;margin-top:8px;padding:7px 14px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text2);font-size:12px;text-align:center;cursor:pointer;}
+.refresh-btn:hover{background:var(--bg4);color:var(--text);}
+.last-upd{font-size:10px;color:var(--text3);margin-top:6px;}
+
+/* Top bar */
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+.page-title{font-family:var(--mono);font-size:18px;color:var(--text);letter-spacing:-.5px;}
+.page-title span{color:var(--gold);}
+.time-badge{font-family:var(--mono);font-size:11px;color:var(--text2);background:var(--bg3);padding:5px 10px;border-radius:var(--radius);border:1px solid var(--border);}
+
+/* OHLC strip */
+.ohlc-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:20px;}
+.oc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px;}
+.oc-lbl{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;}
+.oc-val{font-family:var(--mono);font-size:17px;font-weight:700;}
+.oc-sub{font-size:10px;color:var(--text2);margin-top:2px;}
+
+/* Bias banner */
+.bias-banner{border-radius:var(--radius-lg);padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border:1px solid;}
+.bias-banner.bull{background:var(--greenbg);border-color:rgba(61,220,132,.3);}
+.bias-banner.bear{background:var(--redbg);border-color:rgba(255,92,92,.3);}
+.bias-txt{font-size:14px;font-weight:600;}
+.bias-banner.bull .bias-txt{color:var(--green);}
+.bias-banner.bear .bias-txt{color:var(--red);}
+.bias-meta{font-size:12px;color:var(--text2);}
+.bias-angle{font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:99px;}
+.bias-banner.bull .bias-angle{background:var(--greenbg);color:var(--green);border:1px solid rgba(61,220,132,.3);}
+.bias-banner.bear .bias-angle{background:var(--redbg);color:var(--red);border:1px solid rgba(255,92,92,.3);}
+
+/* Grid 2-col */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+@media(max-width:900px){.grid2{grid-template-columns:1fr;}}
+
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;}
+.card-title{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:14px;}
+
+/* Suggestion cards */
+.sugg-list{display:flex;flex-direction:column;gap:10px;margin-bottom:20px;}
+.sugg{border-radius:var(--radius-lg);padding:16px;border:1px solid;}
+.sugg.CE{background:var(--greenbg);border-color:rgba(61,220,132,.25);}
+.sugg.PE{background:var(--redbg);border-color:rgba(255,92,92,.25);}
+.sugg.STRADDLE{background:var(--purplebg);border-color:rgba(167,139,250,.25);}
+.sugg-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.sugg-type{font-family:var(--mono);font-size:13px;font-weight:700;}
+.sugg.CE .sugg-type{color:var(--green);}
+.sugg.PE .sugg-type{color:var(--red);}
+.sugg.STRADDLE .sugg-type{color:var(--purple);}
+.sugg-strike{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--text);}
+.conf-badge{margin-left:auto;padding:3px 10px;border-radius:99px;font-size:10px;font-weight:700;letter-spacing:.5px;}
+.conf-HIGH{background:rgba(61,220,132,.15);color:var(--green);border:1px solid rgba(61,220,132,.3);}
+.conf-MEDIUM{background:rgba(200,164,74,.15);color:var(--gold);border:1px solid rgba(200,164,74,.3);}
+.conf-LOW{background:rgba(255,255,255,.05);color:var(--text2);border:1px solid var(--border2);}
+.sugg-rationale{font-size:12px;color:var(--text2);line-height:1.65;margin-bottom:12px;}
+.sugg-metrics{display:flex;gap:16px;flex-wrap:wrap;}
+.sugg-metric{display:flex;flex-direction:column;gap:2px;}
+.sm-lbl{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;}
+.sm-val{font-family:var(--mono);font-size:13px;font-weight:700;}
+.sm-val.tgt{color:var(--green);}
+.sm-val.sl{color:var(--red);}
+.sm-val.rr{color:var(--gold);}
+.sm-val.ang{color:var(--purple);}
+
+/* Gann table */
+.gann-table{width:100%;border-collapse:collapse;font-size:12px;}
+.gann-table th{padding:7px 10px;text-align:left;font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--border);}
+.gann-table td{padding:7px 10px;border-bottom:1px solid var(--border);font-family:var(--mono);}
+.gann-table tr:last-child td{border-bottom:none;}
+.gann-table tr:hover td{background:var(--bg3);}
+.col-res{color:var(--red);}
+.col-sup{color:var(--green);}
+
+/* Cosmogram */
+#cosmoWrap{display:flex;justify-content:center;padding:8px 0;}
+svg.cosmo text{font-family:var(--mono);}
+
+/* Pivot */
+.pivot-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.pivot-row:last-child{border-bottom:none;}
+.pivot-lbl{color:var(--text2);}
+.pivot-val{font-family:var(--mono);font-weight:700;}
+
+/* Time bands */
+.time-bands{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;}
+.tb{border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;background:var(--bg3);}
+.tb.hot{border-color:rgba(200,164,74,.4);background:var(--goldbg);}
+.tb.now{border-color:var(--green);background:var(--greenbg);}
+.tb.past{opacity:.35;}
+.tb-min{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px;}
+.tb-time{font-family:var(--mono);font-size:14px;font-weight:700;}
+.tb.hot .tb-time{color:var(--gold);}
+.tb.now .tb-time{color:var(--green);}
+.tb-desc{font-size:10px;color:var(--text2);margin-top:2px;}
+
+/* Empty state */
+.empty{padding:40px 20px;text-align:center;color:var(--text3);}
+.empty-icon{font-size:32px;margin-bottom:12px;}
+.empty-txt{font-size:13px;}
+
+/* Disclaimer */
+.disclaimer{margin-top:24px;padding:14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);font-size:11px;color:var(--text3);line-height:1.7;}
+.disclaimer strong{color:var(--text2);}
+
+@media(max-width:680px){
+  .app{grid-template-columns:1fr;}
+  .sidebar{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-txt">GANN OPTIONS</div>
+    <div class="logo-sub">COSMOGRAM BOT</div>
+  </div>
+  <div class="sidebar-section">Instruments</div>
+  <div id="tkrList"></div>
+  <div class="sidebar-bottom">
+    <div class="status-pill"><span class="live-dot" id="liveDot"></span><span id="liveStatus">Connecting...</span></div>
+    <div id="loginArea" style="display:none"><a class="login-btn" href="/login">Login with Zerodha</a></div>
+    <button class="refresh-btn" onclick="analyse()">Refresh now</button>
+    <div class="last-upd" id="lastUpd"></div>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <div class="topbar">
+    <div class="page-title">Gann <span>Options Bot</span></div>
+    <div class="time-badge" id="clockBadge">--:--:--</div>
+  </div>
+
+  <!-- OHLC -->
+  <div class="ohlc-strip" id="ohlcStrip">
+    <div class="oc"><div class="oc-lbl">Open</div><div class="oc-val" id="v-open">—</div></div>
+    <div class="oc"><div class="oc-lbl">High</div><div class="oc-val" style="color:var(--red)" id="v-high">—</div></div>
+    <div class="oc"><div class="oc-lbl">Low</div><div class="oc-val" style="color:var(--green)" id="v-low">—</div></div>
+    <div class="oc"><div class="oc-lbl">CMP</div><div class="oc-val" id="v-cmp">—</div><div class="oc-sub" id="v-chg"></div></div>
+    <div class="oc"><div class="oc-lbl">Range</div><div class="oc-val" id="v-range">—</div></div>
+    <div class="oc"><div class="oc-lbl">Gann angle</div><div class="oc-val" style="color:var(--purple)" id="v-angle">—°</div><div class="oc-sub">on wheel</div></div>
+  </div>
+
+  <!-- Bias banner -->
+  <div id="biasBanner" class="bias-banner" style="display:none"></div>
+
+  <!-- Suggestions -->
+  <div class="card-title" style="margin-bottom:10px">Option Strike Suggestions</div>
+  <div class="sugg-list" id="suggList">
+    <div class="empty"><div class="empty-icon">◎</div><div class="empty-txt">Waiting for live data...</div></div>
+  </div>
+
+  <!-- Gann levels + Cosmogram -->
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Square of 9 — from open</div>
+      <table class="gann-table">
+        <thead><tr><th>Angle</th><th class="col-res">Resistance</th><th class="col-sup">Support</th></tr></thead>
+        <tbody id="gannTbody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Cosmogram wheel</div>
+      <div id="cosmoWrap"></div>
+    </div>
+  </div>
+
+  <!-- Pivots + Time bands -->
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Gann pivot levels</div>
+      <div id="pivotRows"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">5-min time bands</div>
+      <div class="time-bands" id="timeBands"></div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    <strong>Disclaimer:</strong> This tool is for educational purposes only. Options trading involves substantial risk. Gann analysis provides probabilistic zones — not guaranteed outcomes. Always use a stop-loss, size positions appropriately, and consult a SEBI-registered advisor before trading. Past Gann levels do not guarantee future results.
+  </div>
+</main>
+</div>
+
+<script>
+const INSTRUMENTS=["NIFTY 50","BANK NIFTY","FIN NIFTY","MIDCAP NIFTY","SENSEX"];
+let current="NIFTY 50";
+let autoTimer=null;
+let lastData=null;
+
+function buildSidebar(){
+  document.getElementById("tkrList").innerHTML=INSTRUMENTS.map(i=>
+    `<div class="tkr${i===current?' active':''}" onclick="selectInstr('${i}')"><span class="tkr-dot"></span>${i}</div>`
+  ).join("");
+}
+
+function selectInstr(name){current=name;buildSidebar();analyse();}
+
+function setStatus(state,msg){
+  const d=document.getElementById("liveDot");
+  const s=document.getElementById("liveStatus");
+  d.className="live-dot"+(state==="on"?" on":state==="err"?" err":"");
+  s.textContent=msg;
+}
+
+function fmt(v){
+  if(v===undefined||v===null) return "—";
+  return typeof v==="number"?v.toLocaleString("en-IN",{maximumFractionDigits:2}):v;
+}
+
+function clock(){
+  document.getElementById("clockBadge").textContent=new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+}
+setInterval(clock,1000);clock();
+
+async function checkLogin(){
+  try{
+    const r=await fetch("/status");
+    const j=await r.json();
+    if(!j.logged_in){
+      document.getElementById("loginArea").style.display="block";
+      setStatus("err","Not logged in");
+      return false;
+    }
+    document.getElementById("loginArea").style.display="none";
+    return true;
+  }catch(e){setStatus("err","Server offline — run server.py");return false;}
+}
+
+async function analyse(){
+  const ok=await checkLogin();
+  if(!ok) return;
+  setStatus("","Fetching...");
+  try{
+    const r=await fetch(`/analyse?instrument=${encodeURIComponent(current)}`);
+    const j=await r.json();
+    if(j.error==="not_logged_in"){document.getElementById("loginArea").style.display="block";setStatus("err","Session expired");return;}
+    if(j.error){setStatus("err","Error: "+j.error);return;}
+    lastData=j;
+    render(j);
+    setStatus("on","Live — Zerodha");
+    document.getElementById("lastUpd").textContent="Updated "+j.timestamp;
+  }catch(e){setStatus("err","Fetch failed");console.error(e);}
+}
+
+function render(d){
+  const s=d.summary;
+  const isBull=s.bias.includes("BULL");
+
+  // OHLC
+  document.getElementById("v-open").textContent=fmt(s.open);
+  document.getElementById("v-high").textContent=fmt(s.high);
+  document.getElementById("v-low").textContent=fmt(s.low);
+  document.getElementById("v-cmp").textContent=fmt(s.cmp);
+  const chg=s.cmp-s.open, chgPct=(chg/s.open*100).toFixed(2);
+  const chgEl=document.getElementById("v-chg");
+  chgEl.textContent=(chg>=0?"+":"")+chg.toFixed(2)+" ("+(chg>=0?"+":"")+chgPct+"%)";
+  chgEl.style.color=chg>=0?"var(--green)":"var(--red)";
+  document.getElementById("v-range").textContent=fmt(s.range);
+  document.getElementById("v-angle").textContent=s.cosmogram_angle+"°";
+
+  // Bias banner
+  const bb=document.getElementById("biasBanner");
+  bb.style.display="flex";
+  bb.className="bias-banner "+(isBull?"bull":"bear");
+  const biasLabel={STRONG_BULL:"Strong Bullish",MILD_BULL:"Mild Bullish",STRONG_BEAR:"Strong Bearish",MILD_BEAR:"Mild Bearish"}[s.bias]||s.bias;
+  bb.innerHTML=`
+    <div>
+      <div class="bias-txt">${biasLabel} — ${current}</div>
+      <div class="bias-meta">CMP ${fmt(s.cmp)} | Open ${fmt(s.open)} | ${chg>=0?"+":""}${chg.toFixed(2)} (${chgPct}%)</div>
+      <div class="bias-meta" style="margin-top:4px">Nearest resistance: <strong style="color:var(--red)">${fmt(s.nearest_resistance)}</strong> &nbsp;|&nbsp; Nearest support: <strong style="color:var(--green)">${fmt(s.nearest_support)}</strong></div>
+    </div>
+    <div class="bias-angle">${s.cosmogram_angle}° on wheel</div>
+  `;
+
+  // Suggestions
+  const suggEl=document.getElementById("suggList");
+  if(!d.suggestions||!d.suggestions.length){
+    suggEl.innerHTML='<div class="empty"><div class="empty-txt">No suggestions available.</div></div>';
+  } else {
+    suggEl.innerHTML=d.suggestions.map((sg,i)=>`
+      <div class="sugg ${sg.type}">
+        <div class="sugg-header">
+          <div>
+            <div style="font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px">${i===0&&d.suggestions.length>1?'Top pick':'Suggestion '+(i+1)}</div>
+            <div style="display:flex;align-items:baseline;gap:8px">
+              <span class="sugg-type">${sg.type}</span>
+              <span class="sugg-strike">${sg.strike}</span>
+            </div>
+          </div>
+          <span class="conf-badge conf-${sg.confidence}">${sg.confidence}</span>
+        </div>
+        <div class="sugg-rationale">${sg.rationale}</div>
+        <div class="sugg-metrics">
+          <div class="sugg-metric"><span class="sm-lbl">Target</span><span class="sm-val tgt">${fmt(sg.target)}</span></div>
+          <div class="sugg-metric"><span class="sm-lbl">Stop loss</span><span class="sm-val sl">${fmt(sg.sl)}</span></div>
+          <div class="sugg-metric"><span class="sm-lbl">R:R</span><span class="sm-val rr">${sg.rr}:1</span></div>
+          <div class="sugg-metric"><span class="sm-lbl">Gann angle</span><span class="sm-val ang">${sg.gann_angle}°</span></div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // Gann table
+  const angles=["45","90","135","180","270","360"];
+  const gl=s.gann_levels;
+  document.getElementById("gannTbody").innerHTML=angles.map(a=>`
+    <tr>
+      <td style="color:var(--text2)">${a}°</td>
+      <td class="col-res">${fmt(gl[a]?.above)}</td>
+      <td class="col-sup">${fmt(gl[a]?.below)}</td>
+    </tr>
+  `).join("");
+
+  // Cosmogram
+  drawCosmogram(s.cmp, s.open, s.gann_levels);
+
+  // Pivots
+  const pv=s.pivots;
+  const pvOrder=["R3","R2","R1","PP","S1","S2","S3"];
+  document.getElementById("pivotRows").innerHTML=pvOrder.map(k=>{
+    const v=pv[k];
+    const isCrit=k==="PP";
+    const col=k.startsWith("R")?"var(--red)":k.startsWith("S")?"var(--green)":"var(--gold)";
+    return `<div class="pivot-row">
+      <span class="pivot-lbl" style="${isCrit?'font-weight:600;color:var(--gold)':''}">${k}</span>
+      <span class="pivot-val" style="color:${col}">${fmt(v)}</span>
+    </div>`;
+  }).join("");
+
+  // Time bands
+  const sessionStart=9*60+15;
+  const gMins=[15,30,45,60,90,120,144,180,195,210,225,240,255];
+  const hotSet=new Set([60,120,180,240]);
+  const mLabels={15:"Opening",30:"First rev",45:"Minor",60:"1hr major",90:"Primary",120:"2hr major",144:"Time sq",180:"3hr major",195:"Post-lunch",210:"Afternoon",225:"Minor",240:"4hr major",255:"Pre-close"};
+  const now=new Date(),nowMin=now.getHours()*60+now.getMinutes();
+  const curBand=s.current_band;
+  document.getElementById("timeBands").innerHTML=gMins.map(m=>{
+    const t=sessionStart+m,h=Math.floor(t/60),mn=t%60;
+    const tstr=`${String(h).padStart(2,"0")}:${String(mn).padStart(2,"0")}`;
+    const isHot=hotSet.has(m), isPast=nowMin>t+5;
+    const isNow=curBand&&curBand.minutes===m;
+    let cls="tb"+(isNow?" now":isHot?" hot":"")+(isPast?" past":"");
+    return `<div class="${cls}"><div class="tb-min">${m}m${isHot?" ★":""}</div><div class="tb-time">${tstr}</div><div class="tb-desc">${mLabels[m]||""}</div></div>`;
+  }).join("");
+}
+
+function drawCosmogram(cmp, openPrice, levels){
+  const w=260,h=260,cx=130,cy=130;
+  const rings=[30,52,74,96,118];
+  let html="";
+
+  // Rings
+  rings.forEach(r=>{
+    html+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="0.5"/>`;
+  });
+
+  // Spokes at 45° increments
+  for(let deg=0;deg<360;deg+=45){
+    const rad=(deg-90)*Math.PI/180;
+    html+=`<line x1="${cx}" y1="${cy}" x2="${(cx+125*Math.cos(rad)).toFixed(1)}" y2="${(cy+125*Math.sin(rad)).toFixed(1)}" stroke="rgba(255,255,255,0.04)" stroke-width="0.5"/>`;
+  }
+
+  // Plot levels
+  const angleKeys=["45","90","135","180","270","360"];
+  const ringMap=[0,1,2,3,4,4];
+  angleKeys.forEach((ak,i)=>{
+    const r=rings[ringMap[i]]+i*2;
+    const aboveDeg=(i*45-90);
+    const belowDeg=(180+i*45-90);
+    const aRad=aboveDeg*Math.PI/180, bRad=belowDeg*Math.PI/180;
+    const ax=cx+r*Math.cos(aRad), ay=cy+r*Math.sin(aRad);
+    const bx=cx+r*Math.cos(bRad), by=cy+r*Math.sin(bRad);
+    html+=`<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="4" fill="#ff5c5c" opacity=".8"/>`;
+    html+=`<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="4" fill="#3ddc84" opacity=".8"/>`;
+
+    // Price labels on outer ring
+    if(i<4){
+      const lr=r+14;
+      const la=cx+lr*Math.cos(aRad), lay=cy+lr*Math.sin(aRad);
+      html+=`<text x="${la.toFixed(1)}" y="${(lay+3).toFixed(1)}" text-anchor="middle" fill="#ff5c5c" font-size="7" opacity=".7">${Math.round(levels[ak]?.above||0)}</text>`;
+    }
+  });
+
+  // CMP marker
+  const cmpAngle=((cmp-openPrice)/openPrice*360-90)*Math.PI/180;
+  const cmpR=55;
+  const cmpX=cx+cmpR*Math.cos(cmpAngle), cmpY=cy+cmpR*Math.sin(cmpAngle);
+  html+=`<circle cx="${cmpX.toFixed(1)}" cy="${cmpY.toFixed(1)}" r="6" fill="#c8a44a"/>`;
+
+  // Centre
+  html+=`<circle cx="${cx}" cy="${cy}" r="10" fill="#18181f" stroke="rgba(200,164,74,.4)" stroke-width="1"/>`;
+  html+=`<text x="${cx}" y="${cy+4}" text-anchor="middle" fill="#c8a44a" font-size="7" font-weight="700">OPEN</text>`;
+
+  // Degree labels
+  ["0°","45°","90°","135°","180°","225°","270°","315°"].forEach((lbl,i)=>{
+    const rad=(i*45-90)*Math.PI/180;
+    const lx=cx+135*Math.cos(rad), ly=cy+135*Math.sin(rad);
+    html+=`<text x="${lx.toFixed(1)}" y="${(ly+3).toFixed(1)}" text-anchor="middle" fill="rgba(255,255,255,0.2)" font-size="8">${lbl}</text>`;
+  });
+
+  // Legend
+  html+=`<circle cx="14" cy="${h-30}" r="4" fill="#ff5c5c"/><text x="22" y="${h-27}" fill="rgba(255,255,255,0.35)" font-size="9">Resistance</text>`;
+  html+=`<circle cx="14" cy="${h-16}" r="4" fill="#3ddc84"/><text x="22" y="${h-13}" fill="rgba(255,255,255,0.35)" font-size="9">Support</text>`;
+  html+=`<circle cx="110" cy="${h-30}" r="4" fill="#c8a44a"/><text x="118" y="${h-27}" fill="rgba(255,255,255,0.35)" font-size="9">CMP</text>`;
+
+  document.getElementById("cosmoWrap").innerHTML=
+    `<svg class="cosmo" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">${html}</svg>`;
+}
+
+function isMarketHours(){
+  const d=new Date().getDay();
+  if(d===0||d===6) return false;
+  const m=new Date().getHours()*60+new Date().getMinutes();
+  return m>=9*60+15&&m<=15*60+30;
+}
+
+function startAuto(){
+  if(autoTimer) clearInterval(autoTimer);
+  autoTimer=setInterval(()=>{
+    if(isMarketHours()) analyse();
+    else setStatus("","Market closed");
+  },30000);
+}
+
+if(window.location.search.includes("logged_in=1")) history.replaceState({},"","/");
+buildSidebar();
+analyse();
+startAuto();
+</script>
+</body>
+</html>
